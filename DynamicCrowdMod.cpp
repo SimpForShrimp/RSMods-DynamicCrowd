@@ -105,6 +105,46 @@ default: return "Highway Left";
 }
 }
 
+bool DirectoryHasCrowdPacks(const std::filesystem::path& root) {
+        std::error_code ec;
+        if (root.empty() || !std::filesystem::exists(root, ec) || !std::filesystem::is_directory(root, ec))
+                return false;
+        for (const auto& entry : std::filesystem::directory_iterator(root, ec)) {
+                if (entry.is_directory(ec))
+                        return true;
+        }
+        return false;
+}
+
+std::filesystem::path ResolveCrowdPacksDir(const std::filesystem::path& rsDir) {
+        const auto primary = rsDir / L"CrowdPacks";
+        if (DirectoryHasCrowdPacks(primary))
+                return primary;
+
+        wchar_t modBuf[MAX_PATH]{};
+        HMODULE hSelf = nullptr;
+        if (GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                reinterpret_cast<LPCWSTR>(&ResolveCrowdPacksDir), &hSelf) && hSelf) {
+                if (GetModuleFileNameW(hSelf, modBuf, MAX_PATH) > 0) {
+                        std::filesystem::path dir = std::filesystem::path(modBuf).parent_path();
+                        for (int depth = 0; depth < 5 && !dir.empty(); ++depth) {
+                                const std::filesystem::path candidates[] = {
+                                        dir / L"RSMods" / L"CrowdPacks",
+                                        dir / L"CrowdPacks",
+                                        dir / L"ExternalMods" / L"DynamicCrowd" / L"CrowdPacks",
+                                        dir / L"DLL" / L"ExternalMods" / L"DynamicCrowd" / L"CrowdPacks",
+                                };
+                                for (const auto& candidate : candidates) {
+                                        if (DirectoryHasCrowdPacks(candidate))
+                                                return candidate;
+                                }
+                                dir = dir.parent_path();
+                        }
+                }
+        }
+        return primary;
+}
 std::filesystem::path ResolveRsModsDir() {
 std::wstring buf(MAX_PATH, L'\0');
 const DWORD len = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
@@ -257,7 +297,7 @@ return c.IsOn(kEnabled);
 
 void DynamicCrowdMod::OnInitialize(ModContext& c) {
 const auto rsDir = ResolveRsModsDir();
-packsRoot = rsDir / L"CrowdPacks";
+packsRoot = ResolveCrowdPacksDir(rsDir);
 prefsPath = rsDir / L"DynamicCrowd.ini";
 lastTickTime = std::chrono::steady_clock::now();
 LoadPrefs();
