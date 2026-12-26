@@ -14,7 +14,7 @@ Then regenerate your custom `mods.manifest.json` and place it next to `RSMods.ex
 
 ## Audio Packs
 
-Included under `CrowdPacks/` (`GH_Arena` and `GH_Club`). Copy `CrowdPacks` into `<Rocksmith2014>\RSMods\CrowdPacks\` so the mod can load the 16-bit PCM WAV packs:
+The `GH_Arena` and `GH_Club` 16-bit PCM WAV packs are included under `CrowdPacks/` and loaded automatically by the mod (no manual copying required):
 
 - `beds/` - `0_intro.wav`, `1_danger.wav`, `2_poor.wav`, `3_norm.wav`, `4_good.wav`
 - `transitions/` - `to_bad/`, `to_good/`, `recover/`, `cool_down/`
